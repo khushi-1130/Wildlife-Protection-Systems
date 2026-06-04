@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Camera</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            text-align: center;
+            background-color: #f3f4f6;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .title {
+            font-size: 2.25rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1.5rem;
+        }
+        .video-container {
+            margin-bottom: 1.5rem;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+            background-color: #fff;
+            position: relative; /* To position the canvas */
+        }
+        .video-element {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        #overlayCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Allows clicks to go through to video */
+        }
+
+        .button {
+            padding: 0.75rem 1.5rem;
+            background-color: #3b82f6;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .button:hover {
+            background-color: #2563eb;
+        }
+        .button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        #error-message {
+            color: #dc2626;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+        }
+        #species-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 1rem;
+            color: #10b981; /* Tailwind's text-green-600 */
+        }
+
+        .icon {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="container">
+        <h1 class="title">Smart Camera</h1>
+        <div class="video-container">
+            <video id="video" class="video-element" autoplay playsinline muted></video>
+            <canvas id="overlayCanvas"></canvas>
+        </div>
+        <button id="open-camera-button" class="button">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="icon">
+                <path d="M4.5 3.5a2.5 2.5 0 0 1 5 0v1h-5v-1zM10 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM0 8a8 8 0 1 0 16 0 8 8 0 0 0-16 0zM14 11a3 3 0 1 1-6 0v5h6v-5z" />
+            </svg>
+            Open Camera
+        </button>
+        <p id="error-message" class="text-red-500 mt-4 text-sm"></p>
+        <p id="species-name"></p>
+    </div>
+
+    <script>
+        const videoElement = document.getElementById('video');
+        const openCameraButton = document.getElementById('open-camera-button');
+        const errorMessage = document.getElementById('error-message');
+        const speciesNameDisplay = document.getElementById('species-name');
+        const overlayCanvas = document.getElementById('overlayCanvas');
+        const overlayContext = overlayCanvas.getContext('2d');
+
+        let isCameraActive = false;
+        let model = null; // Will hold the TensorFlow.js model
+
+        // Check for camera support
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            errorMessage.textContent = 'Camera access is not supported on this browser.';
+            openCameraButton.disabled = true;
+        }
+
+        // Function to load the TensorFlow.js model (replace with your actual model loading)
+        async function loadModel() {
+            //  For demonstration, we'll simulate a model.
+            //  In a real application, you'd load a pre-trained model (e.g., from TensorFlow Hub).
+            //  For example:
+            //  model = await tf.loadGraphModel('your_model_url/model.json');
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    model = {
+                        async predict(videoElement) {
+                            // Simulate a prediction with a delay
+                            await new Promise(resolve => setTimeout(resolve, 500));
+                            const mockPredictions = [
+                                { label: 'Tiger', probability: 0.85 },
+                                { label: 'Elephant', probability: 0.70 },
+                                { label: 'Lion', probability: 0.92 },
+                                { label: 'Deer', probability: 0.60 },
+                                { label: 'Panda', probability: 0.98 },
+                            ];
+                            // In a real scenario, you would process the video frame here
+                            // and use the model to make a prediction.
+                            const randomIndex = Math.floor(Math.random() * mockPredictions.length);
+                            return [mockPredictions[randomIndex]]; // Return a single prediction
+                        },
+                    };
+                    resolve(model);
+                }, 1000); // Simulate model loading time
+            });
+        }
+
+        // Function to draw bounding boxes and labels on the canvas
+        function drawPrediction(prediction) {
+            overlayContext.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height); // Clear previous drawings
+
+            if (!prediction) return;
+
+            //  In a real application,  you'd get bounding box coordinates from the model output.
+            //  For this example, we'll just display the label and confidence.
+
+            const label = prediction.label;
+            const probability = prediction.probability * 100;
+
+            overlayContext.font = '24px sans-serif';
+            overlayContext.fillStyle = 'green'; // Label color
+            overlayContext.fillText(`${label} (${probability.toFixed(2)}%)`, 10, 30); // Position the text
+        }
+
+        // Function to continuously analyze the video stream
+        async function analyzeVideo() {
+            if (!isCameraActive || !model) return;
+
+            try {
+                // Make a prediction using the model
+                const predictions = await model.predict(videoElement);
+                if (predictions && predictions.length > 0) {
+                    const bestPrediction = predictions[0]; // Get the top prediction
+                    drawPrediction(bestPrediction);
+                    speciesNameDisplay.textContent = `Detected Species: ${bestPrediction.label}`;
+                } else {
+                    speciesNameDisplay.textContent = 'No species detected.';
+                    overlayContext.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+                }
+
+                requestAnimationFrame(analyzeVideo); // Continue processing frames
+            } catch (error) {
+                console.error('Error analyzing video:', error);
+                errorMessage.textContent = 'Error analyzing video: ' + error.message;
+                isCameraActive = false;
+                openCameraButton.disabled = false; // Re-enable the button
+            }
+        }
+
+        openCameraButton.addEventListener('click', async () => {
+            try {
+                errorMessage.textContent = '';
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                videoElement.srcObject = stream;
+                isCameraActive = true;
+                openCameraButton.disabled = true;
+                await loadModel(); // Load the model
+                videoElement.onloadedmetadata = () => {
+                    overlayCanvas.width = videoElement.videoWidth;
+                    overlayCanvas.height = videoElement.videoHeight;
+                    analyzeVideo(); // Start the analysis loop
+                };
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                errorMessage.textContent = 'Error accessing camera: ' + error.message;
+                isCameraActive = false;
+            }
+        });
+    </script>
+</body>
+</html>

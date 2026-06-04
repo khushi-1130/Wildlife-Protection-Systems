@@ -1,0 +1,6 @@
+# .htaccess file in the root directory
+
+# Ensure that index.php is the default file
+DirectoryIndex login.php
+
+# Additional settings or redirects can go here
